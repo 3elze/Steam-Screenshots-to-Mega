@@ -1,0 +1,232 @@
+﻿<Window x:Class="SteamScreenshotSync.Views.MainDashboard"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Steam Screenshot Sync"
+        Height="700"
+        Width="1200">
+
+    <Grid Margin="15">
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="80"/>
+            <ColumnDefinition Width="80"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ====================================================== -->
+        <!-- SIDEBAR -->
+        <!-- ====================================================== -->
+
+        <Border Grid.Column="0"
+                BorderBrush="LightGray"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="12">
+
+            <Grid>
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="15"/>
+
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="15"/>
+
+                    <RowDefinition Height="*"/>
+
+                    <RowDefinition Height="10"/>
+
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Profile -->
+
+                <StackPanel>
+
+                    <DockPanel>
+                        <Image x:Name="AvatarImage"
+       Width="72"
+       Height="72"
+       Stretch="UniformToFill"/>
+
+                        <StackPanel Margin="12,0,0,0">
+
+                            <TextBlock x:Name="UsernameText"
+                                       FontWeight="Bold"
+                                       FontSize="16"
+                                       Text="Steam Username"/>
+
+                            <TextBlock x:Name="MegaEmailText"
+                                       Margin="0,4,0,0"
+                                       Text="mega@email.com"/>
+
+                            <Button x:Name="LogoutButton"
+                                    Width="90"
+                                    Margin="0,10,0,0"
+                                    Content="Logout"/>
+
+                        </StackPanel>
+
+                    </DockPanel>
+
+                </StackPanel>
+
+                <!-- Steam path -->
+
+                <StackPanel Grid.Row="2">
+
+                    <TextBlock FontWeight="Bold"
+                               Text="Steam Path"/>
+
+                    <TextBox x:Name="SteamPathText"
+                             Margin="0,5,0,0"
+                             IsReadOnly="True"/>
+
+                </StackPanel>
+
+                <!-- Log -->
+
+                <Border Grid.Row="4"
+                        BorderBrush="LightGray"
+                        BorderThickness="1">
+
+                    <ListBox x:Name="LogList"/>
+
+                </Border>
+
+                <!-- Bottom buttons -->
+
+                <Grid Grid.Row="6">
+
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="8"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Button Grid.Column="0"
+                            x:Name="ClearLogButton"
+                            Height="34"
+                            Content="Clear"/>
+
+                    <Button Grid.Column="2"
+                            x:Name="SyncAllButton"
+                            Height="34"
+                            Content="Sync All"/>
+
+                </Grid>
+
+            </Grid>
+
+        </Border>
+
+        <!-- ====================================================== -->
+        <!-- GAME LIST -->
+        <!-- ====================================================== -->
+
+        <Border Grid.Column="2"
+                BorderBrush="LightGray"
+                BorderThickness="1"
+                CornerRadius="6"
+                Padding="10">
+
+            <ListView x:Name="GamesList"
+                      HorizontalContentAlignment="Stretch">
+
+                <ListView.ItemTemplate>
+
+                    <DataTemplate>
+
+                        <Border Margin="6"
+                            Padding="8"
+        CornerRadius="8"
+        BorderBrush="#D8D8D8"
+        BorderThickness="1"
+        Background="White">
+                            
+
+                            <Grid>
+
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="10"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Steam header -->
+
+                                <Border Grid.Row="0"
+        Height="100"
+        CornerRadius="4"
+        ClipToBounds="True"
+        HorizontalAlignment="Stretch">
+
+                                    <Image Source="{Binding CoverUrl}"
+           Stretch="Uniform"/>
+
+                                </Border>
+                                <!-- Information -->
+
+                                <Grid Grid.Row="2">
+
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="250"/>
+                                        <ColumnDefinition Width="100"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Name -->
+
+                                    <StackPanel VerticalAlignment="Center">
+
+                                        <TextBlock Text="{Binding GameName}"
+                               FontSize="16"
+                               FontWeight="Bold"/>
+
+                                        <TextBlock Margin="0,4,0,0"
+                               Text="{Binding ScreenshotCount,
+                               StringFormat={}{0} screenshots}"/>
+
+                                    </StackPanel>
+
+                                    <!-- MEGA folder -->
+
+                                    <TextBox Grid.Column="1"
+         Margin="15,0"
+         Height="32"
+         VerticalAlignment="Center"
+         Text="{Binding MegaFolder}"/>
+
+                                    <Button Grid.Column="2"
+        Width="70"
+        Height="32"
+        Margin="5,0"
+        Content="Browse"/>
+
+                                    <!-- Sync -->
+
+                                    <Button Grid.Column="3"
+                        Width="90"
+                        Height="32"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Right"
+                        Content="Sync"/>
+
+                                </Grid>
+
+                            </Grid>
+
+                        </Border>
+
+                    </DataTemplate>
+
+                </ListView.ItemTemplate>
+
+            </ListView>
+
+        </Border>
+
+    </Grid>
+
+</Window>

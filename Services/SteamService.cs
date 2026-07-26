@@ -1,37 +1,36 @@
 ﻿using Microsoft.Win32;
 using SteamScreenshotSync.Models;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Globalization;
+using System.Windows;
 
 namespace SteamScreenshotSync.Services;
 
 public class SteamService
 {
+    private static readonly HttpClient _httpClient = new()
+    {
+        Timeout = TimeSpan.FromSeconds(5)
+    };
     public string? GetSteamPath()
     {
         using RegistryKey? key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
         return key?.GetValue("SteamPath") as string;
     }
 
-    public string GetLoginUsersPath()
-    {
-        string? steamPath = GetSteamPath();
-
-        if (string.IsNullOrEmpty(steamPath))
-            return "";
-
-        return Path.Combine(steamPath, "config", "loginusers.vdf");
-    }
-
-    public List<SteamAccount> GetAccounts()
+    public List<SteamAccount> GetAccounts(string steamPath)
     {
         List<SteamAccount> accounts = new();
 
-        string loginUsers = GetLoginUsersPath();
+        string loginUsers = Path.Combine(
+    steamPath,
+    "config",
+    "loginusers.vdf");
 
         if (!File.Exists(loginUsers))
             return accounts;
@@ -46,9 +45,15 @@ public class SteamService
 
             if (Regex.IsMatch(text, "^\"\\d+\"$"))
             {
+                string steamId = text.Replace("\"", "");
+
+                ulong steamId64 = ulong.Parse(steamId);
+                uint accountId = (uint)(steamId64 - 76561197960265728UL);
+
                 current = new SteamAccount
                 {
-                    SteamId = text.Replace("\"", "")
+                    SteamId = steamId,
+                    AccountId = accountId.ToString()
                 };
 
                 accounts.Add(current);
@@ -99,21 +104,16 @@ public class SteamService
             }
             catch
             {
-                // This should leave avatar blank if Steam cannot be reached. Hopefully.
+                // This should leave avatar blank if Steam cannot be reached. Hopefully. (it stays blank regardless apparently)
             }
         });
 
         await Task.WhenAll(tasks);
     }
 
-    public List<string> GetSteamLibraries()
+    public List<string> GetSteamLibraries(string steamPath)
     {
         List<string> libraries = new();
-
-        string? steamPath = GetSteamPath();
-
-        if (string.IsNullOrEmpty(steamPath))
-            return libraries;
 
         libraries.Add(steamPath);
 
@@ -141,11 +141,11 @@ public class SteamService
 
         return libraries;
     }
-    public List<SteamGame> GetInstalledGames()
+    public List<SteamGame> GetInstalledGames(string steamPath)
     {
         List<SteamGame> games = new();
 
-        foreach (string library in GetSteamLibraries())
+        foreach (string library in GetSteamLibraries(steamPath))
         {
             string steamApps = Path.Combine(library, "steamapps");
 
@@ -162,12 +162,12 @@ public class SteamService
             }
             catch (IOException)
             {
-                // Skip inaccessible or failing drives.
+                // F:\ is broken, skip broken drives
                 continue;
             }
             catch (UnauthorizedAccessException)
             {
-                // Skip libraries we cannot access.
+                // No access = skip
                 continue;
             }
 
@@ -209,12 +209,109 @@ public class SteamService
                 }
                 catch (IOException)
                 {
-                    // Skip unreadable manifest.
+                    // Skip unreadable manifst.
                     continue;
                 }
             }
         }
 
         return games;
+    }
+
+    public Dictionary<int, string> GetInstalledGame(string steamPath)
+    {
+        return GetInstalledGames(steamPath)
+            .ToDictionary(
+                game => game.AppId,
+                game => game.Name);
+    }
+
+    public async Task<string?> GetGameNameOnlineAsync(int appId)
+    {
+
+        try
+        {
+            string json = await _httpClient.GetStringAsync(
+    $"https://store.steampowered.com/api/appdetails?appids={appId}");
+
+            Match match = Regex.Match(
+                json,
+                "\"name\"\\s*:\\s*\"([^\"]+)\"");
+
+            return match.Success
+                ? match.Groups[1].Value
+                : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public async Task<List<SteamScreenshotCollection>> GetScreenshotCollections(string steamPath, string steamId)
+    {
+        List<SteamScreenshotCollection> collections = new();
+        Dictionary<int, string> installedNames = GetInstalledGame(steamPath);
+
+        string userdata = Path.Combine(steamPath, "userdata");
+
+        if (!Directory.Exists(userdata))
+            return collections;
+
+string remote = Path.Combine(
+    userdata,
+    steamId,
+    "760",
+    "remote");
+
+
+        if (!Directory.Exists(remote))
+            return collections;
+
+
+        string[] folders = Directory.GetDirectories(remote);
+
+        //MessageBox.Show(
+        //    folders.Length == 0
+        //        ? "No app folders found."           Debug
+        //        : string.Join("\n", folders));
+
+        foreach (string appFolder in Directory.GetDirectories(remote))
+        {
+            if (!int.TryParse(
+                 Path.GetFileName(appFolder),
+                 out int appId))
+             {
+                 continue;
+             }
+
+        int screenshotCount = Directory
+    .GetFiles(appFolder, "*.jpg", SearchOption.AllDirectories)
+    .Length;
+
+
+                if (collections.Any(c => c.AppId == appId))
+                    continue;
+            collections.Add(new SteamScreenshotCollection
+            {
+                AppId = appId,
+                GameName = installedNames.TryGetValue(appId, out string? name)
+    ? name
+    : null,
+                Folder = appFolder,
+                ScreenshotCount = screenshotCount,
+                CoverUrl = $"https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/{appId}/header.jpg"
+            });
+        }
+
+        await Task.WhenAll(
+    collections
+        .Where(c => c.GameName == null)
+        .Select(async c =>
+        {
+            c.GameName = await GetGameNameOnlineAsync(c.AppId);
+        }));
+
+        return collections;
     }
 }

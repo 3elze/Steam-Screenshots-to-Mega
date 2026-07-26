@@ -14,7 +14,7 @@ namespace SteamScreenshotSync.Views
             InitializeComponent();
 
             AccountsList.ItemsSource = accounts;
-            AccountsList.SelectedIndex = 0;
+            AccountsList.SelectedIndex = -1;
 
             Loaded += async (_, _) =>
             {

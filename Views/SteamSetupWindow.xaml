@@ -1,0 +1,65 @@
+﻿<Window x:Class="SteamScreenshotSync.Views.SteamSetupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Steam Setup"
+        Width="550"
+        Height="250"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen">
+
+    <Grid Margin="20">
+
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="120"/>
+        </Grid.ColumnDefinitions>
+
+        <TextBlock Grid.Row="0"
+                   Grid.ColumnSpan="2"
+                   FontSize="22"
+                   FontWeight="Bold"
+                   Text="Steam Setup"/>
+
+        <TextBlock Grid.Row="2"
+                   Grid.ColumnSpan="2"
+                   Margin="0,0,0,8"
+                   Text="Steam installation folder"/>
+
+        <TextBox x:Name="SteamPathTextBox"
+                 Grid.Row="3"
+                 Grid.Column="0"
+                 Margin="0,0,10,0"
+                 Height="30"
+                 IsReadOnly="True"/>
+
+        <Button x:Name="BrowseButton"
+        Grid.Row="3"
+        Grid.Column="1"
+        Height="30"
+        Content="Browse..."
+        Click="BrowseButton_Click"/>
+        
+        
+        <Button x:Name="ContinueButton"
+        Grid.Row="5"
+        Grid.ColumnSpan="2"
+        Width="120"
+        Height="35"
+        HorizontalAlignment="Center"
+        VerticalAlignment="Center"
+        Content="Continue"
+        IsEnabled="False"
+        Click="ContinueButton_Click"/>
+        
+
+    </Grid>
+</Window>
